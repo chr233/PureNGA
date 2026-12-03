@@ -7,12 +7,15 @@ object Constant {
     const val NGA_PACKAGE_NAME = "gov.pianzong.androidnga"
     const val REPO_URL = "https://github.com/chr233/PureNGA"
     const val AUTHOR_URL = "https://github.com/chr233"
-    const val DONATE_URL = "https://afdian.com/order/create?user_id=81888d36247c11ea8ac152540025c377"
+    const val DONATE_URL =
+        "https://afdian.com/order/create?user_id=81888d36247c11ea8ac152540025c377"
 
-    const val API_PLUGIN_STANDALONE_URL = "https://xposed.chrxw.com/com.chrxw.purenga/releases/latest"
+    const val API_PLUGIN_STANDALONE_URL =
+        "https://xposed.chrxw.com/com.chrxw.purenga/releases/latest"
     const val API_PLUGIN_BUNDLED_URL = "https://hub.chrxw.com/purenga/releases/latest"
 
-    const val RELEASE_STANDALONE = "https://github.com/Xposed-Modules-Repo/com.chrxw.purenga/releases"
+    const val RELEASE_STANDALONE =
+        "https://github.com/Xposed-Modules-Repo/com.chrxw.purenga/releases"
     const val RELEASE_BUNDLED = "https://github.com/chr233/PureNGA/releases/tag/NGA"
     const val RELEASE_123 = "https://www.123pan.com/s/qYTvjv-0Autv.html"
     const val RELEASE_QUARK = "https://pan.quark.cn/s/6e7075812de3"
@@ -69,9 +72,10 @@ object Constant {
     const val LAST_UPDATE_CHECK_DATE = "last_update_check_date"
     const val UPDATE_CHECK_INTERVAL = 3600 * 3
 
+    const val FILE_HIGHLIGHT = "author_highlight.js"
+    const val FILE_CHANGELOG = "changelog.txt"
+
     // 通用
     const val STR_PURENGA_SETTING = "PureNGA 设置"
     const val STR_COPYRIGHT_WARNING = "本软件免费开源, 如果在任何渠道付费取得本软件, 请申请退款"
-
-    const val JS_HIGHLIGHT = "(()=>{'use strict';const author=`[AUTHOR]`;const hl=()=>{const eleUsers=document.querySelectorAll('a.uname');for(const eleUser of eleUsers){const userName=eleUser.textContent.trim();if(userName==author){eleUser.style.color=\"#00c853\";if(!window.__purenga_slow){window.__purenga_slow=1;clearInterval(window.__purenga_hl);window.__purenga_hl=setInterval(hl,2000)}}}};hl();try{if(!window.__purenga_mo||!window.__purenga_mo_t||!window.__purenga_mo_t.isConnected){const t=document.documentElement||document.body;const mo=new MutationObserver(hl);mo.observe(t,{childList:true,subtree:true});window.__purenga_mo=mo;window.__purenga_mo_t=t}}catch(err){}if(!window.__purenga_hl)window.__purenga_hl=setInterval(hl,100);try{[CUSTOM_HS]}catch(err){alert(\"自定义脚本错误: \"+err)}})();"
 }

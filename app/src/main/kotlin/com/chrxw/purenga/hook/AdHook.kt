@@ -53,6 +53,7 @@ class AdHook : IHook {
         lateinit var fidLoadingIsAdShow: Field
         lateinit var mtdLoadingGoHome: Method
 
+        fun isClsUtils_bpInit() = ::clsUtils_bp.isInitialized
         fun isClsZkAdNativeImplInit() = ::clsZkAdNativeImpl.isInitialized
         fun isClsKsAdSDKInit() = ::clsKsAdSDK.isInitialized
         fun isClsTTAdSdkInit() = ::clsTTAdSdk.isInitialized
@@ -64,11 +65,15 @@ class AdHook : IHook {
         clsDnFeedAd = classLoader.loadClass("com.donews.admediation.adimpl.feed.DnFeedAd")
         clsNativeExpressAD = classLoader.loadClass("com.qq.e.ads.nativ.NativeExpressAD")
         clsAdSize = classLoader.loadClass("com.qq.e.ads.nativ.ADSize")
-        clsUtils_bp = classLoader.loadClass("com.kwad.sdk.utils.bp")
+        try {
+            clsUtils_bp = classLoader.loadClass("com.kwad.sdk.utils.bp")
+        } catch (_: Throwable) {
+            Logger.e("com.kwad.sdk.utils.bp 不存在")
+        }
         try {
             clsZkAdNativeImpl = classLoader.loadClass("com.donews.zkad.api.ZkAdNativeImpl")
-        } catch (e: Throwable) {
-            Logger.e(e)
+        } catch (_: Throwable) {
+            Logger.e("com.donews.zkad.api.ZkAdNativeImpl 不存在")
         }
         clsLoadingActivity_a =
             classLoader.loadClass("gov.pianzong.androidnga.activity.LoadingActivity\$a")
@@ -145,11 +150,13 @@ class AdHook : IHook {
                 Logger.e("qq 广告过滤失败")
             }
 
-            findMethodByName(clsUtils_bp, "runOnUiThread").forEach { method ->
-                method.createHook {
-                    replace {
-                        it.log()
-                        return@replace true
+            if (isClsUtils_bpInit()) {
+                findMethodByName(clsUtils_bp, "runOnUiThread").forEach { method ->
+                    method.createHook {
+                        replace {
+                            it.log()
+                            return@replace true
+                        }
                     }
                 }
             }

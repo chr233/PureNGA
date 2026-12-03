@@ -4,9 +4,9 @@ import android.webkit.WebView
 import com.chrxw.purenga.Constant
 import com.chrxw.purenga.hook.base.IHook
 import com.chrxw.purenga.utils.ExtensionUtils.findFirstMethodByName
-import com.chrxw.purenga.utils.ExtensionUtils.forceLog
 import com.chrxw.purenga.utils.ExtensionUtils.log
 import com.chrxw.purenga.utils.Helper
+import com.chrxw.purenga.utils.ModuleAssets
 import io.github.kyuubiran.ezxhelper.android.logging.Logger
 import io.github.kyuubiran.ezxhelper.core.finder.FieldFinder
 import io.github.kyuubiran.ezxhelper.xposed.dsl.HookFactory.`-Static`.createHook
@@ -75,26 +75,12 @@ class ArticleDetailHook : IHook {
             var webView: WebView? = null
             var authorName: String? = null
 
-            val injectHighlight = {
-                val author = authorName
-                val wv = webView
-                if (wv == null || author.isNullOrEmpty()) {
-                    Logger.w("webView is null")
-                } else {
-                    Logger.w("高亮楼主: $author")
-                    val customJs = Helper.getSpStr(Constant.CUSTOM_POST_JS, null) ?: ""
-                    val js = Constant.JS_HIGHLIGHT.replace("[AUTHOR]", author)
-                        .replace("[CUSTOM_HS]", customJs)
-
-                    wv.loadUrl("javascript:$js")
-                    Logger.i("loaded JS")
-                    Logger.i(js)
-                }
-            }
+            val injectJs = ModuleAssets.readText(Constant.FILE_HIGHLIGHT)
 
             findFirstMethodByName(clsArticleDetailFragment, "finishLoad")?.createHook {
                 before {
                     it.log()
+                    Logger.e("clsArticleDetailFragment finishLoad")
 
                     val postList = it.args[0] as MutableList<*>
 
@@ -122,8 +108,6 @@ class ArticleDetailHook : IHook {
 
                     webView = fidWebView.get(it.thisObject) as WebView
                     authorName = fidThreadAuthor.get(it.thisObject) as String
-
-                    injectHighlight()
                 }
             }
 
@@ -139,9 +123,20 @@ class ArticleDetailHook : IHook {
             clsArticleDetailFragmentQ?.let { clazz ->
                 findFirstMethodByName(clazz, "onPageFinished")?.createHook {
                     after {
-                        it.forceLog()
+                        it.log()
 
-                        injectHighlight()
+                        val author = authorName
+                        val wv = webView
+                        if (wv == null || author.isNullOrEmpty()) {
+                            Logger.w("webView is null")
+                        } else {
+                            Logger.w("高亮楼主: $author")
+                            val customJs = Helper.getSpStr(Constant.CUSTOM_POST_JS, null) ?: ""
+                            val js = injectJs.replace("[AUTHOR]", author)
+                                .replace("[CUSTOM_JS]", customJs)
+
+                            wv.loadUrl("javascript:$js")
+                        }
                     }
                 }
             } ?: Logger.w("onPageFinished hook 失败")

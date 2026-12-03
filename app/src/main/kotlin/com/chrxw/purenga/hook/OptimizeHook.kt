@@ -472,10 +472,12 @@ class OptimizeHook : IHook {
                             }
 
                             it.result = css.byteInputStream()
-                        } else if (fileName == "js/highlight.purenga.js" && highlightAuthor) {
-                            Logger.w(Constant.JS_HIGHLIGHT)
 
-                            it.result = Constant.JS_HIGHLIGHT.byteInputStream()
+                        } else if (fileName == "js/highlight.purenga.js" && highlightAuthor) {
+
+                            Logger.w("dasfadafdsfasdfsafasdfafdasf")
+
+//                            it.result = Constant.JS_HIGHLIGHT.byteInputStream()
                         }
                     }
                 }

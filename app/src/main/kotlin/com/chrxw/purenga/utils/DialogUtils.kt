@@ -1085,15 +1085,17 @@ object DialogUtils {
     fun popupChangeLogDialog(activity: Activity) {
         val title = "PureNGA 更新日志"
 
-        val changeLog = buildString {
+        val changeLog = ModuleAssets.readText(Constant.FILE_CHANGELOG)
+
+        val message = buildString {
             appendLine("当前版本: ${Helper.PLUGIN_VERSION}")
             appendLine("更新日志:")
-            for (line in R.string.change_log_content.getStringFromMod().split("|")) {
-                appendLine(" - $line")
+            for (line in changeLog.split("\r")) {
+                appendLine(" - ${line.trim()}")
             }
         }.trim()
 
-        popupInfoDialog(activity, title, changeLog, setupBuilder = { builder ->
+        popupInfoDialog(activity, title, message, setupBuilder = { builder ->
             builder.setNeutralButton("捐赠", null)
             builder.setPositiveButton("关闭并不再提示", null)
         }, setupDialog = { dialog ->

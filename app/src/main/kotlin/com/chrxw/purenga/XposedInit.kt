@@ -10,6 +10,7 @@ import androidx.annotation.Keep
 import com.chrxw.purenga.hook.DebugHook
 import com.chrxw.purenga.utils.ExtensionUtils.log
 import com.chrxw.purenga.utils.Helper
+import com.chrxw.purenga.utils.ModuleAssets
 import io.github.kyuubiran.ezxhelper.android.logging.Logger
 import io.github.kyuubiran.ezxhelper.core.finder.MethodFinder
 import io.github.kyuubiran.ezxhelper.xposed.EzXposed
@@ -28,7 +29,6 @@ class XposedInit : XposedModule() {
 
     override fun onModuleLoaded(param: XposedModuleInterface.ModuleLoadedParam) {
         EzXposed.initOnModuleLoaded(this, param)
-
         Logger.i("模块已载入")
     }
 
@@ -39,7 +39,7 @@ class XposedInit : XposedModule() {
 
         Logger.tag = Constant.LOG_TAG
         EzXposed.initOnPackageLoaded(param)
-
+        ModuleAssets.moduleApkPath = moduleApplicationInfo.sourceDir
         Logger.d("NGA内运行 onPackageLoaded")
 
         Helper.isXposed = true
@@ -49,8 +49,6 @@ class XposedInit : XposedModule() {
         if (param.packageName != Constant.NGA_PACKAGE_NAME) {
             return
         }
-
-        Logger.i("a")
 
         if (!param.isFirstPackage) {
             return
@@ -81,7 +79,6 @@ class XposedInit : XposedModule() {
             // 处理异常
         }
 
-
         MethodFinder.fromClass(Instrumentation::class.java).filterByName("callApplicationOnCreate")
             .filterByAssignableParamTypes(Application::class.java).first().createHook {
                 after {
@@ -105,8 +102,6 @@ class XposedInit : XposedModule() {
     private fun installHooks(context: Context) {
         EzXposed.initAppContext(context, false)
         Helper.context = EzXposed.appContext
-
-        Logger.i("d")
 
         val error = Hooks.initHooks(context.classLoader)
 

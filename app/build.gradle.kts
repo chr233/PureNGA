@@ -1,5 +1,5 @@
-val verCode = 60
-val verName = "3.5.0"
+val verCode = 62
+val verName = "3.5.2"
 
 // 测试版本附加后缀, 由 CI 传入 -PbuildSuffix=.test.xxxxxxx
 val buildSuffix = providers.gradleProperty("buildSuffix").getOrElse("")
@@ -33,7 +33,6 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         proguardFiles()
-        multiDexEnabled = false
         proguardFiles
     }
 
