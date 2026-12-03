@@ -1,28 +1,37 @@
 (() => {
   'use strict';
 
-  const author = `[AUTHOR]`;
+  const postIds = new Set([POST_IDS]);
+  const existing = window.__purengaAuthorHighlight;
+  if (existing) {
+    existing.update(postIds);
+    return;
+  }
 
-  let tries = 10;
-  const t = setInterval(() => {
-    highlight();
-    if (tries-- == 0) {
-      clearInterval(t);
-    }
-  }, 1000);
-
-  window.addEventListener("load", highlight);
-  window.addEventListener("DOMContentLoaded", highlight);
+  const originalColors = new WeakMap();
+  let highlightedPosts = postIds;
 
   function highlight() {
-    const eleUsers = document.querySelectorAll('a.uname');
-    for (const eleUser of eleUsers) {
-      const userName = eleUser.textContent.trim();
-      if (userName == author) {
-        eleUser.style.color = "#00c853"
+    for (const name of document.querySelectorAll('.columnItem[data-pid] .nameLine > a.uname')) {
+      const post = name.closest('.columnItem[data-pid]');
+      if (highlightedPosts.has(post.dataset.pid)) {
+        if (!originalColors.has(name)) originalColors.set(name, name.style.color);
+        name.style.color = '#00c853';
+      } else if (originalColors.has(name)) {
+        name.style.color = originalColors.get(name);
+        originalColors.delete(name);
       }
     }
   }
+
+  window.__purengaAuthorHighlight = {
+    update(ids) {
+      highlightedPosts = ids;
+      highlight();
+    },
+  };
+  new MutationObserver(highlight).observe(document, {childList: true, subtree: true});
+  highlight();
 
   try {
     [CUSTOM_JS]
