@@ -10,13 +10,23 @@ import com.chrxw.purenga.utils.ModuleAssets
 import io.github.kyuubiran.ezxhelper.android.logging.Logger
 import io.github.kyuubiran.ezxhelper.core.finder.FieldFinder
 import io.github.kyuubiran.ezxhelper.xposed.dsl.HookFactory.`-Static`.createHook
+import org.json.JSONArray
 import java.lang.reflect.Field
+import java.util.WeakHashMap
 
 
 /**
  * 开屏广告钩子
  */
 class ArticleDetailHook : IHook {
+
+    private data class PageHighlight(
+        val threadId: String?,
+        val anonymousToken: String?,
+        val ownerPostIds: List<String>,
+        val anonymousPosts: List<Pair<String, String>>,
+        var anonymousName: String?,
+    )
 
     companion object {
         lateinit var clsArticleDetailActivity: Class<*>
@@ -31,7 +41,6 @@ class ArticleDetailHook : IHook {
         lateinit var fidThreadAuthorId: Field
 
         lateinit var clsPost: Class<*>
-        lateinit var fidPostAuthorBean: Field
 
         lateinit var clsUserInfoBean: Class<*>
         lateinit var fidUserInfoUid: Field
@@ -61,7 +70,6 @@ class ArticleDetailHook : IHook {
             FieldFinder.fromClass(clsBaseFragment).filterByName("mThreadAuthorId").first()
 
         clsPost = classLoader.loadClass("gov.pianzong.androidnga.model.Post")
-        fidPostAuthorBean = FieldFinder.fromClass(clsPost).filterByName("authorBean").first()
 
         clsUserInfoBean = classLoader.loadClass("gov.pianzong.androidnga.model.UserInfoDataBean")
         fidUserInfoUid = FieldFinder.fromClass(clsUserInfoBean).filterByName("mUID").first()
@@ -70,77 +78,121 @@ class ArticleDetailHook : IHook {
     }
 
     override fun hook() {
-        // 楼主高亮
-        if (Helper.getSpBool(Constant.ENABLE_HIGHLIGHT_AUTHOR, false)) {
-            var webView: WebView? = null
-            var authorName: String? = null
+        if (!Helper.getSpBool(Constant.ENABLE_HIGHLIGHT_AUTHOR, false)) return
 
-            val injectJs = ModuleAssets.readText(Constant.FILE_HIGHLIGHT)
+        val getPid = clsPost.getMethod("getPid")
+        val getTid = clsPost.getMethod("getTid")
+        val getLou = clsPost.getMethod("getLou")
+        val getAuthorBean = clsPost.getMethod("getAuthorBean")
+        val getActivity = clsArticleDetailFragment.getMethod("getActivity")
+        val primaryPost = FieldFinder.fromClass(clsArticleDetailActivity).filterByName("primaryPost").firstOrNull()
+        val isAnonymous = findFirstMethodByName(clsPost, "isAnonymous")
+        val pages = WeakHashMap<WebView, PageHighlight>()
+        val script = ModuleAssets.readText(Constant.FILE_HIGHLIGHT)
+        val placeholders = Regex("\\[POST_IDS\\]|\\[CUSTOM_JS\\]")
 
-            findFirstMethodByName(clsArticleDetailFragment, "finishLoad")?.createHook {
-                before {
-                    it.log()
-                    Logger.e("clsArticleDetailFragment finishLoad")
-
-                    val postList = it.args[0] as MutableList<*>
-
-                    if (postList.isEmpty()) {
-                        return@before
-                    }
-
-                    val postAuthorId = fidThreadAuthorId.get(it.thisObject) as String
-
-                    for (post in postList) {
-                        val author = fidPostAuthorBean.get(post)
-                        val authorId = fidUserInfoUid.get(author) as String
-                        val authorName = fidUserInfoUserName.get(author) as String
-
-                        if (postAuthorId == authorId) {
-                            Logger.w("楼主: $authorName #$authorId")
-                        } else {
-                            Logger.d("其他: $authorName #$authorId")
-                        }
-                    }
-                }
-
-                after {
-                    it.log()
-
-                    webView = fidWebView.get(it.thisObject) as WebView
-                    authorName = fidThreadAuthor.get(it.thisObject) as String
-                }
+        fun applyHighlight(view: WebView, page: PageHighlight) {
+            val postIds = page.ownerPostIds + page.anonymousPosts.mapNotNull { (pid, name) ->
+                pid.takeIf { name == page.anonymousName }
             }
-
-            findFirstMethodByName(clsArticleDetailFragment, "onDetach")?.createHook {
-                after {
-                    it.log()
-
-                    webView = null
-                    authorName = null
-                }
-            }
-
-            clsArticleDetailFragmentQ?.let { clazz ->
-                findFirstMethodByName(clazz, "onPageFinished")?.createHook {
-                    after {
-                        it.log()
-
-                        val author = authorName
-                        val wv = webView
-                        if (wv == null || author.isNullOrEmpty()) {
-                            Logger.w("webView is null")
-                        } else {
-                            Logger.w("高亮楼主: $author")
-                            val customJs = Helper.getSpStr(Constant.CUSTOM_POST_JS, null) ?: ""
-                            val js = injectJs.replace("[AUTHOR]", author)
-                                .replace("[CUSTOM_JS]", customJs)
-
-                            wv.loadUrl("javascript:$js")
-                        }
-                    }
-                }
-            } ?: Logger.w("onPageFinished hook 失败")
+            val idsJson = JSONArray(postIds).toString()
+            val customJs = Helper.getSpStr(Constant.CUSTOM_POST_JS, null).orEmpty()
+            view.evaluateJavascript(placeholders.replace(script) {
+                if (it.value == "[POST_IDS]") idsJson else customJs
+            }, null)
         }
+
+        findFirstMethodByName(clsArticleDetailFragment, "finishLoad")?.createHook {
+            after {
+                val fragment = it.thisObject
+                val view = fidWebView.get(fragment) as? WebView ?: return@after
+                val posts = (it.args[0] as? List<*>).orEmpty().filterNotNull()
+                val threadId = posts.firstOrNull()?.let { post -> getTid.invoke(post) as? String }
+                    ?.takeUnless(String::isBlank)
+                val ownerName = (fidThreadAuthor.get(fragment) as? String).orEmpty().trim()
+                val ownerId = (fidThreadAuthorId.get(fragment) as? String)?.takeIf { id ->
+                    id.isNotBlank() && id != "0" && id != "-1"
+                }
+                val anonymousToken = ownerName.takeIf { name -> name.startsWith("#anony_") }
+                val anonymousId = ownerId?.takeIf { id -> id.toLongOrNull()?.let { it < -1 } == true }
+                val ownerPostIds = mutableSetOf<String>()
+                val anonymousPosts = mutableListOf<Pair<String, String>>()
+                var anonymousName: String? = null
+
+                for (post in posts) {
+                    val pid = (getPid.invoke(post) as? String)?.takeUnless(String::isBlank) ?: continue
+                    val isFirstPost = getLou.invoke(post) == "0"
+                    if (isFirstPost) ownerPostIds += pid
+
+                    val user = getAuthorBean.invoke(post) ?: continue
+                    val uid = fidUserInfoUid.get(user) as? String
+                    val name = (fidUserInfoUserName.get(user) as? String).orEmpty().trim()
+                    if (anonymousToken == null) {
+                        if ((ownerId != null && uid == ownerId) ||
+                            (ownerId == null && ownerName.isNotEmpty() && name == ownerName)) {
+                            ownerPostIds += pid
+                        }
+                    } else {
+                        if (name == anonymousToken || uid == anonymousToken ||
+                            (anonymousId != null && uid == anonymousId)) {
+                            ownerPostIds += pid
+                        }
+                        if (name.isNotEmpty() && !name.startsWith("#anony_")) {
+                            if (isFirstPost) anonymousName = name
+                            if (isFirstPost || isAnonymous?.invoke(post) != false) {
+                                anonymousPosts += pid to name
+                            }
+                        }
+                    }
+                }
+
+                if (anonymousToken != null && threadId != null) {
+                    if (anonymousName == null && primaryPost != null) {
+                        val activity = getActivity.invoke(fragment)
+                        val firstPost = activity?.takeIf(clsArticleDetailActivity::isInstance)?.let(primaryPost::get)
+                        if (firstPost != null && getTid.invoke(firstPost) == threadId && getLou.invoke(firstPost) == "0") {
+                            val firstAuthor = getAuthorBean.invoke(firstPost)
+                            anonymousName = (firstAuthor?.let(fidUserInfoUserName::get) as? String)?.trim()
+                                ?.takeIf { name -> name.isNotEmpty() && !name.startsWith("#anony_") }
+                        }
+                    }
+                    val relatedPages = pages.filterValues { page ->
+                        page.threadId == threadId && page.anonymousToken == anonymousToken
+                    }
+                    anonymousName = anonymousName ?: relatedPages.values.firstNotNullOfOrNull { page ->
+                        page.anonymousName
+                    }
+                    if (anonymousName != null) {
+                        for ((otherView, page) in relatedPages) {
+                            if (otherView !== view && page.anonymousName != anonymousName) {
+                                page.anonymousName = anonymousName
+                                applyHighlight(otherView, page)
+                            }
+                        }
+                    }
+                }
+
+                val page = PageHighlight(threadId, anonymousToken, ownerPostIds.toList(), anonymousPosts, anonymousName)
+                pages[view] = page
+                applyHighlight(view, page)
+            }
+        }
+
+        findFirstMethodByName(clsArticleDetailFragment, "onDetach")?.createHook {
+            before {
+                (fidWebView.get(it.thisObject) as? WebView)?.let { view -> pages.remove(view) }
+            }
+        }
+
+        clsArticleDetailFragmentQ?.let { clazz ->
+            findFirstMethodByName(clazz, "onPageFinished")?.createHook {
+                after {
+                    it.log()
+                    val view = it.args[0] as? WebView ?: return@after
+                    pages[view]?.let { page -> applyHighlight(view, page) }
+                }
+            }
+        } ?: Logger.w("onPageFinished hook 失败")
     }
 
     override var name = "ArticleDetailHook"
