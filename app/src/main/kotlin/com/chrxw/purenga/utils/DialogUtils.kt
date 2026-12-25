@@ -34,6 +34,7 @@ import com.chrxw.purenga.utils.ExtensionUtils.getStringFromMod
 import com.chrxw.purenga.utils.ExtensionUtils.setShortcuts
 import com.chrxw.purenga.utils.ExtensionUtils.toPixel
 import com.chrxw.purenga.utils.data.Release
+import io.github.kyuubiran.ezxhelper.android.logging.Logger
 import java.util.Timer
 import kotlin.concurrent.schedule
 
@@ -605,6 +606,16 @@ object DialogUtils {
             ).apply {
                 setOnClickListener {
                     onSetCustomShortCut(activity)
+                }
+            })
+        container.addView(
+            ClickableItemView(
+                activity,
+                "自定义高亮颜色",
+                "选择高亮楼主的颜色"
+            ).apply {
+                setOnClickListener {
+                    popupHighlightColorDialog(activity, Color.WHITE)
                 }
             })
         container.addView(
@@ -1316,5 +1327,12 @@ object DialogUtils {
             )
             .setPositiveButton("确定", null)
             .show()
+    }
+
+    fun popupHighlightColorDialog(context: Context, color: Int) {
+        ColorPickerHelper.show(context, color) { picked ->
+            Logger.i("$picked")
+            // 或 "#%06X".format(0xFFFFFF and picked)
+        }
     }
 }

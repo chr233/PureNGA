@@ -4,6 +4,9 @@
 # 保留R下面的资源
 #-keep class **.R$* {*;}
 
+# 保留 miuix
+-keep class top.yukonga.miuix.** { *; }
+
 # 抛出异常时保留代码行号
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile

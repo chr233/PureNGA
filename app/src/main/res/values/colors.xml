@@ -45,4 +45,7 @@
     <color name="md_theme_surfaceContainer">#FBEAEC</color>
     <color name="md_theme_surfaceContainerHigh">#F5E4E6</color>
     <color name="md_theme_surfaceContainerHighest">#EFDEE0</color>
+    <color name="brand_primary">#3482FF</color>
+    <color name="brand_on_primary">#FFFFFF</color>
+    <color name="window_background">#F7F7F7</color>
 </resources>

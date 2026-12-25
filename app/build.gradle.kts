@@ -22,6 +22,7 @@ android {
     buildFeatures {
         buildConfig = true
         resValues = true
+        compose = true
     }
 
     defaultConfig {
@@ -107,8 +108,8 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
-//    implementation(libs.miuix.ui)
-//    implementation(libs.miuix.icons)
+    implementation(libs.miuix.ui)
+    implementation(libs.miuix.icons)
 
     // View 体系的 Material 组件, 供注入进程内的弹窗 (DialogUtils) 使用
     implementation(libs.material)

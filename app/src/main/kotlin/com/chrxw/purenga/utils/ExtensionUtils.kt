@@ -15,6 +15,7 @@ import android.view.View
 import com.chrxw.purenga.BuildConfig
 import com.chrxw.purenga.hook.OptimizeHook
 import io.github.kyuubiran.ezxhelper.android.logging.Logger
+import io.github.kyuubiran.ezxhelper.core.finder.FieldFinder
 import io.github.kyuubiran.ezxhelper.core.finder.MethodFinder
 import io.github.kyuubiran.ezxhelper.xposed.common.HookParam
 import java.lang.reflect.Field
@@ -67,6 +68,37 @@ object ExtensionUtils {
 
     fun findFirstMethodByName(clazz: Class<*>, name: String): Method? {
         val finder = MethodFinder.fromClass(clazz).filterByName(name)
+
+        val first = finder.firstOrNull()
+
+        if (first == null) {
+            Logger.w("${clazz.name} $name not found")
+        } else {
+            if (BuildConfig.DEBUG) {
+                Logger.d("${clazz.name} $name hook init success")
+            }
+        }
+        return first
+    }
+
+    fun findFirstMethodByNameE(clazz: Class<*>, name: String): Method {
+        val finder = MethodFinder.fromClass(clazz).filterByName(name)
+
+        val first = finder.firstOrNull()
+
+        if (first == null) {
+            Logger.w("${clazz.name} $name not found")
+            throw Throwable("method not found")
+        } else {
+            if (BuildConfig.DEBUG) {
+                Logger.d("${clazz.name} $name hook init success")
+            }
+        }
+        return first
+    }
+
+    fun findFirstFieldByName(clazz: Class<*>, name: String): Field? {
+        val finder = FieldFinder.fromClass(clazz).filterByName(name)
 
         val first = finder.firstOrNull()
 

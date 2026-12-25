@@ -8,18 +8,15 @@
     return;
   }
 
-  const originalColors = new WeakMap();
   let highlightedPosts = postIds;
 
   function highlight() {
     for (const name of document.querySelectorAll('.columnItem[data-pid] .nameLine > a.uname')) {
       const post = name.closest('.columnItem[data-pid]');
       if (highlightedPosts.has(post.dataset.pid)) {
-        if (!originalColors.has(name)) originalColors.set(name, name.style.color);
-        name.style.color = '#00c853';
-      } else if (originalColors.has(name)) {
-        name.style.color = originalColors.get(name);
-        originalColors.delete(name);
+         name.classList.add("highlight");
+      } else {
+         name.classList.remove("highlight");
       }
     }
   }
